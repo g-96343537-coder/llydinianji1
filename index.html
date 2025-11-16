@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>林连玉测验（课堂互动大字版）</title>
+<style>
+body {
+  font-family: "Comic Neue", sans-serif;
+  background: #f4f8ff;
+  padding: 20px;
+}
+h1 {
+  font-size: 2.6rem;
+  text-align: center;
+  margin-bottom: 20px;
+}
+#q-index {
+  font-size: 1.8rem;
+  margin-bottom: 15px;
+}
+#question {
+  font-size: 2.2rem;
+  margin-bottom: 25px;
+}
+.opt {
+  font-size: 2.3rem;
+  padding: 18px 24px;
+  margin-bottom: 20px;
+  border-radius: 18px;
+  border: 3px solid #d0d0d0;
+  background: white;
+  cursor: pointer;
+}
+.opt.correct { background: #eaffea; border-color: #56d56c; }
+.opt.wrong { background: #ffecec; border-color: #ff7b7b; }
+#nextBtn {
+  font-size: 2rem;
+  padding: 16px 32px;
+  background: #7dbbff;
+  border: none;
+  border-radius: 14px;
+  cursor: pointer;
+  margin-top: 20px;
+}
+#restart {
+  font-size: 1.5rem;
+  padding: 10px 20px;
+  margin-left: 12px;
+}
+.score {
+  font-size: 1.8rem;
+  margin-top: 15px;
+}
+</style>
+</head>
+<body>
+<h1>林连玉测验（课堂互动版）</h1>
+<div id="q-index">第 <span id="cur">1</span> / <span id="total">0</span> 题</div>
+<div id="question"></div>
+<div id="options"></div>
+<div class="controls">
+  <div class="score" id="score">得分：0</div>
+  <button id="nextBtn" disabled>下一题</button>
+  <button id="restart">重做</button>
+</div>
+
+<script>
+// ====== 题库 ======
+const rawData = `
+1,林连玉先生原名是什么？ A. 林赓扬 B. 林以仁 C. 林采居 D. 林信群,C
+2,林连玉先生改名“林连玉”时，大约多少岁？ A. 24 岁 B. 30 岁 C. 35 岁 D. 40 岁,B
+3,林连玉先生于哪一年出生？ A. 1901 年 B. 1914 年 C. 1924 年 D. 1935 年,A
+4,林连玉先生的出生地是哪里？ A. 厦门 B. 泗水 C. 霹雳安顺 D. 福建永春,D
+5,林连玉先生于哪一年逝世？ A. 1964 年 B. 1985 年 C. 1951 年 D. 1975 年,B
+6,林连玉先生被褫夺公民权的年份和日期是？ A. 1960 年 10 月 23 日 B. 1964 年 10 月 23 日 C. 1964 年 11 月 15 日 D. 1985 年 12 月 18 日,B
+7,林连玉先生逝世时的享年岁数是？ A. 64 岁 B. 74 岁 C. 84 岁 D. 94 岁,C
+8,林连玉先生的爷爷林以仁在清朝的身份是？ A. 廪生 B. 贡生 C. 进士 D. 举人,B
+9,林连玉先生的父亲林赓扬除了是清朝廪生外，还特别喜爱哪一学科？ A. 文学 B. 历史 C. 数学与天文 D. 地理,C
+10,林连玉先生 7 岁时随爷爷读的启蒙书不包括以下哪一本？ A. 《三字经》 B. 《论语》 C. 《春秋》 D. 不详,C
+11,林连玉先生在 16 岁时曾当学徒学习什么行业？ A. 铁匠 B. 药行学商 C. 教书 D. 农耕,B
+12,林连玉先生于哪一所学校毕业？ A. 厦门大同小学 B. 永春太平小学 C. 厦门集美师范学校 D. 吉隆坡尊孔学校,C
+13,林连玉先生在集美毕业时，被称为“九十生”的原因是？ A. 高龄完成学业 B. 考第 90 名 C. 每科 90 分以上 D. 9 月 10 日毕业,C
+14,林连玉南来的原因之一？ A. 陈嘉庚邀请 B. 文章被荷政怀疑 C. 黄光铙催促 D. 为复办集美学校,B
+15,1927 年见陈嘉庚是为了？ A. 找工作 B. 复办集美学校 C. 讨论教育问题 D. 寻求资金,B
+16,林连玉最早在马来亚任教学校？ A. 尊孔 B. 安顺爱大华 C. 巴生共和 D. 加影育华,B
+17,林连玉曾在东爪哇担任校长之校？ A. 泗水 B. 任抹埠中华 C. 巴生共和 D. 大同小学,B
+18,1930 年代离开任抹埠后任教地点？ A. 吉隆坡 B. 槟城 C. 泗水 D. 巴生、加影、永春、厦门,D
+19,何时开始在尊孔任教？ A. 1927 B. 1930 C. 1935 D. 1946,C
+20,二战期间加入哪组织？ A. 雪兰莪教师公会 B. 教师会总会 C. 雪兰莪医药辅助队 D. 教师福利基金,C
+21,战时隐居瓜雪靠什么维生？ A. 教书 B. 养猪 C. 经商 D. 写作,B
+22,1949 年成立的组织？ A. 教师福利基金 B. 教师会总会 C. 雪州董联会 D. 教师公会,D
+23,“三大机构”指？ A. 教师校长董事 B. 教师董事马华 C. 教总董总校长职工会 D. 三种学校,B
+24,林连玉担任教总主席年份？ A. 1949 B. 1951 C. 1953 D. 1961,C
+25,反对的教育法令不包括？ A. 巴恩报告书 B. 1952 法令 C. 拉曼达立报告书 D. 马六甲会谈报告,D
+26,麦基里莱认为华文不是什么？ A. 共同语文 B. 民族语文 C. 官方语文 D. 教育媒介,C
+27,1954 年三大目标不包括？ A. 教育平等 B. 争取津贴 C. 母语教育 D. 官方语文,B
+28,1955 年会谈地点？ A. 尊孔 B. 陈祯禄私邸 C. 槟城大会堂 D. 教总大厦,B
+29,马六甲会谈争取取消？ A. 巴恩报告 B. 1952 教育法令 C. 拉萨报告 D. 1960 法令,B
+30,“四大要求”不包括？ A. 出生即公民 B. 五年可申请 C. 巫文唯一官方语文 D. 权利义务平等,C
+`;
+
+// ====== 解析 CSV，可靠处理选项 ======
+const data = rawData.trim().split("\n").map(line=>{
+  const parts = line.split(",");
+  const answer = parts.pop().trim().toUpperCase();
+  const qid = parts.shift();
+  const full = parts.join(",").trim();
+
+  const optStart = full.indexOf("A.");
+  const qtext = full.slice(0, optStart).trim();
+  const optRaw = full.slice(optStart);
+
+  const optParts = optRaw.split(/\s(?=[A-D]\.\s)/).map(s=>s.trim());
+  const opts = optParts.map(op => op.replace(/^[A-D]\.\s*/, ""));
+
+  while (opts.length < 4) opts.push("(缺失)");
+
+  return { q: qtext, options: opts, answer: {A:0,B:1,C:2,D:3}[answer] };
+});
+
+// ====== 显示题目 ======
+let current=0, score=0, answered=false;
+document.getElementById('total').textContent = data.length;
+
+function loadQuestion(){
+  answered=false;
+  document.getElementById('nextBtn').disabled = true;
+  const q = data[current];
+  document.getElementById('question').textContent = q.q;
+  document.getElementById('cur').textContent = current+1;
+
+  const optsDiv = document.getElementById('options');
+  optsDiv.innerHTML = '';
+  q.options.forEach((opt,i)=>{
+    const div = document.createElement('div');
+    div.className='opt';
+    div.textContent = opt;
+    div.addEventListener('click',()=>selectOption(div,i));
+    optsDiv.appendChild(div);
+  });
+}
+
+function selectOption(el,index){
+  if(answered) return;
+  answered=true;
+  const q = data[current];
+  const all = document.querySelectorAll('.opt');
+  all.forEach((d,i)=>{ if(i===q.answer) d.classList.add('correct'); });
+  if(index!==q.answer) el.classList.add('wrong');
+  else score++;
+
+  document.getElementById('score').textContent='得分：'+score;
+  document.getElementById('nextBtn').disabled=false;
+}
+
+document.getElementById('nextBtn').addEventListener('click',()=>{
+  current++;
+  if(current>=data.length){
+    alert('测验结束！ 总得分：' + score);
+    return;
+  }
+  loadQuestion();
+});
+document.getElementById('restart').addEventListener('click',()=>{
+  if(confirm('确定重做测验吗？')){
+    current=0;
+    score=0;
+    document.getElementById('score').textContent='得分：0';
+    loadQuestion();
+  }
+});
+
+loadQuestion();
+</script>
+</body>
+</html>
